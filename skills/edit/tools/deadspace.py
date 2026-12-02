@@ -34,7 +34,7 @@ PACES = {  # min_silence, pad_before, pad_after, min_cut (seconds)
     "normal": (0.35, 0.08, 0.14, 0.12),
     "loose": (0.60, 0.12, 0.22, 0.20),
 }
-DEFAULT_FILLERS = "um,umm,ummm,uh,uhh,uhm,er,erm,ah,ahh,hmm,hm,mm,mmm"
+DEFAULT_FILLERS = "um,umm,ummm,uh,uhh,uhm,er,erm,ah,ahh,hmm,hm,mm,mmm,يعني,امم,اه,ايه,طيب"
 VIDEO_EXTS = (".mp4", ".mov", ".m4v", ".mkv")
 AUDIO_CODECS = {".wav": ["-c:a", "pcm_s24le"], ".flac": ["-c:a", "flac"],
                 ".m4a": ["-c:a", "aac", "-b:a", "256k"], ".aac": ["-c:a", "aac", "-b:a", "256k"],
@@ -103,7 +103,8 @@ def find_silences(levels: list, hop: float, threshold: float, min_sound: float =
 # ---------------------------------------------------------------- transcript cuts
 
 def norm_token(text: str) -> str:
-    return re.sub(r"[^\w']+", "", text.lower()).strip("'")
+    t = re.sub(r"[\u064B-\u065F\u0670\u0640]", "", text.lower())
+    return re.sub(r"[^\w']+", "", t).strip("'")
 
 
 def _edges(words: list, k: int, pad_before: float, pad_after: float, t0: float, t1: float) -> tuple:
@@ -298,7 +299,7 @@ def render(path: str, info: dict, keeps: list, grid: dict | None, out: str, args
             parts.append(f"[0:v:0]fps={rate},split={n}" + "".join(f"[s{i}]" for i in range(n)))
             for i, (k, m) in enumerate(grid["frames"]):
                 parts.append(f"[s{i}]trim=start_frame={k}:end_frame={m},setpts=PTS-STARTPTS[v{i}]")
-            parts.append("".join(f"[v{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=0[v]")
+            parts.append("".join(f"[v{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=0,fps={rate}[v]")
     for i, (s, e) in enumerate(keeps):
         s2 = s - (xf / 2 if i > 0 else 0)
         e2 = e + (xf / 2 if i < n - 1 else 0)

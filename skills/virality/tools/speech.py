@@ -40,10 +40,10 @@ NUM_RE = re.compile(
     r"(?P<suf>bn|[kKmMbB]|%|[xX]|st|nd|rd|th|s)?"
     r"(?P<rest>.*)$")
 COMPOUND_NUM_RE = re.compile(r"^\d+(?:[/:\-–]\d+)+$")   # 24/7, 3:30, 5-10
-STRIP_EDGES = "\"'()[]{}<>.,!?;:*_‘’“”"
+STRIP_EDGES = "\"'()[]{}<>.,!?;:*_‘’“”؟،؛"
 SYMBOL_WORDS = {"&": 1, "+": 1, "=": 1, "%": 1, "@": 1}
 DOMAIN_RE = re.compile(r"^[A-Za-z0-9-]+(?:\.[A-Za-z]{2,})+$")
-SENT_SPLIT_RE = re.compile(r"(?<=[.!?])[\"'’”)]*\s+|\n+")
+SENT_SPLIT_RE = re.compile(r"(?<=[.!?؟])[\"'’”)]*\s+|\n+")
 
 
 # --------------------------------------------------------------------------- numbers
@@ -130,7 +130,7 @@ def spoken_words(text):
             total += 1 + int_words(token[1:])
             continue
         # "highest-paying" is two words out loud, "don't" is one, "opusjake.ai" is three.
-        parts = [p for p in re.split(r"[-–/.]+", token) if re.search(r"[A-Za-z0-9]", p)]
+        parts = [p for p in re.split(r"[-–/.]+", token) if re.search(r"[A-Za-z0-9\u0621-\u064A\u0660-\u0669]", p)]
         if parts:
             total += len(parts)
             if DOMAIN_RE.match(token):
@@ -145,7 +145,7 @@ def seconds(text, wpm=DEFAULT_WPM):
 def sentences(text):
     """Split into sentences without breaking "1.2M" or "$4.50" in half."""
     parts = SENT_SPLIT_RE.split(text.strip())
-    return [p.strip() for p in parts if p and re.search(r"[A-Za-z0-9]", p)]
+    return [p.strip() for p in parts if p and re.search(r"[A-Za-z0-9\u0621-\u064A\u0660-\u0669]", p)]
 
 
 def timecode(sec):
