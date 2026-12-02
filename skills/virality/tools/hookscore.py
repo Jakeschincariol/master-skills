@@ -50,7 +50,7 @@ HOOKS_PATH = os.path.join(HERE, "hooks.json")
 
 # Counts "$18,000" as one token. The LENGTH band (5 to 12) was calibrated with this exact
 # tokenizer, so it stays. speech.py estimates spoken seconds separately, numbers expanded.
-WORD_RE = re.compile(r"[A-Za-z0-9$%'’-]+")
+WORD_RE = re.compile(r"[A-Za-z0-9\u0621-\u064A\u0660-\u0669$%'’-]+")
 NUMBER_RE = re.compile(
     r"\$\s?\d[\d,]*(?:\.\d+)?"                       # money, whole
     r"|\b\d[\d,]*(?:\.\d+)?\s?"                      # a figure, with or
@@ -72,7 +72,7 @@ SPOKEN_NUMBERS = {
 }
 MONEY_WORDS = {
     "dollars", "dollar", "bucks", "grand", "percent", "cents",
-    "millionaire", "billionaire", "revenue", "profit", "salary", "rent",
+    "millionaire", "billionaire", "revenue", "profit", "salary", "rent", "دولار", "ريال", "درهم", "ألف", "مليون", "مئتي", "خمسمائة", "عميل", "مشترك", "مبيعات", "أرباح",
 }
 
 # Words that put something on the line. A hook with none of these is a statement; a hook
@@ -83,7 +83,7 @@ STAKES = {
     "no", "not", "don't", "dont", "doesn't", "didn't", "can't", "won't",
     "quit", "quitting", "fired", "deleted", "delete", "killed", "kills", "kill",
     "replaced", "replaces", "cut", "beat", "free", "paid", "charged", "hired",
-    "saved", "first",
+    "saved", "first", "توقف", "احذر", "خطأ", "أخطاء", "خسرت", "خسارة", "بدون", "مجاناً", "مجانا", "سر", "حقيقة", "مشكلة", "أول", "فقط", "مستحيل", "لا",
     "banned", "illegal", "worst", "hate", "hated", "wasted", "waste", "scam",
     "lie", "lied", "lying", "truth", "secret", "hidden", "stole", "stolen",
     "before", "until", "instead", "but", "except", "unless", "problem",
@@ -126,8 +126,12 @@ def clamp(n):
     return max(0.0, min(100.0, n))
 
 
+def _norm_ar(text):
+    t = re.sub(r"[\u064B-\u065F\u0670\u0640]", "", text)
+    return t.translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789"))
+
 def words(text):
-    return WORD_RE.findall(re.sub(r"(?<=\d),(?=\d)", "", text))
+    return WORD_RE.findall(re.sub(r"(?<=\d),(?=\d)", "", _norm_ar(text)))
 
 
 def check_length(text):
@@ -213,7 +217,7 @@ def check_address(text):
     """Aimed at one viewer, or floating in the air."""
     low = text.lower()
     w = [x.lower().strip("'’") for x in words(text)]
-    if re.search(r"\b(you|your|you're|youre|yourself)\b", low):
+    if re.search(r"\b(you|your|you're|youre|yourself|أنت|انت|لك|لديك|تطبيقك|مشروعك|مبيعاتك|عملائك)\b", low) or any(x.endswith(("ك", "كم")) and len(x) >= 4 for x in w):
         return 100.0, "speaks to the viewer"
     if w and w[0] in IMPERATIVES:
         return 90.0, "imperative opener (\"%s\")" % w[0]
